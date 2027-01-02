@@ -1,0 +1,689 @@
+<meta charset="utf-8">
+<title>Mar de Minde from Orbit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column; summary → season peaks → season small multiples → scene browser → method */
+:root{
+  --bg:#f6f7f5; --panel:#ffffff; --fg:#14181a; --fg2:#4b5356; --muted:#80888a; --grid:#e2e5e2; --line:#cfd4d1;
+  --wet:#86b6ef; --open:#1c5cab; --accent:#1c5cab; --amber:#b7791f; --model:#c5cccd; --radar:#7c5cc4;
+  --display:"Archivo",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151819; --panel:#1c2021; --fg:#eef0ee; --fg2:#bcc3c2; --muted:#8a9293; --grid:#2a2f30; --line:#394041;
+  --wet:#256abf; --open:#86b6ef; --accent:#86b6ef; --amber:#e0a84a; --model:#4a5456; --radar:#a68cf0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151819; --panel:#1c2021; --fg:#eef0ee; --fg2:#bcc3c2; --muted:#8a9293; --grid:#2a2f30; --line:#394041;
+  --wet:#256abf; --open:#86b6ef; --accent:#86b6ef; --amber:#e0a84a; --model:#4a5456; --radar:#a68cf0; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:1040px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:48px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1.05}
+h2{font-size:22px;font-weight:700}
+p{margin:0;max-width:68ch;color:var(--fg2)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:14px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:8px}
+.stat{background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--fg2)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--fg2);align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.chart{background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:12px;overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+svg .lbl{fill:var(--fg2)}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.mini{background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:10px 10px 4px;min-width:0}
+.mini h3{margin:0 0 2px;font-family:var(--display);font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+.mini h3 small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted)}
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+@media (max-width:760px){.viewer{grid-template-columns:1fr}}
+.stage{position:relative;background:#0c0e0e;border-radius:8px;overflow:hidden;aspect-ratio:560/400;max-width:100%}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.stage .scale{position:absolute;left:10px;bottom:10px;color:#fff;font-family:var(--mono);font-size:11px;text-shadow:0 1px 2px #000}
+.stage .bar{position:absolute;left:10px;bottom:28px;width:17.857%;height:3px;background:#fff;box-shadow:0 1px 2px #000}
+.stage .tag{position:absolute;color:#fff;font-family:var(--mono);font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.readout{background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.readout .d{font-family:var(--display);font-size:22px;font-weight:700}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.row span:last-child{font-family:var(--mono);white-space:nowrap}
+.pill{align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--amber);color:var(--amber)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:500 13px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fg2);cursor:pointer}
+.tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.15);z-index:20;font-variant-numeric:tabular-nums}
+.tip b{font-family:var(--display)}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.method div{display:flex;flex-direction:column;gap:6px}
+.method h3{margin:0;font-family:var(--display);font-size:15px}
+.method p{font-size:14px}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+th,td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--fg2)}
+details summary{cursor:pointer;color:var(--fg2);font-size:14px}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<style>
+.badge{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;vertical-align:2px;margin-left:8px;font-weight:500}
+.badge.m{background:var(--open);color:var(--bg)}
+.badge.e{border:1px dashed var(--fg2);color:var(--fg2)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.key div{background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--fg2)}
+.key div b{color:var(--fg);font-family:var(--display);font-size:15px}
+.key div.e{border-style:dashed}
+td.est,th.est{color:var(--fg2);font-style:italic;background:color-mix(in srgb,var(--grid) 35%,transparent)}
+th.grp{text-align:center!important;border-bottom:1px solid var(--line);font-style:normal}
+.mini h3 small.e{font-style:italic}
+.sw.hatch{background:repeating-linear-gradient(135deg,var(--model) 0 2px,transparent 2px 5px);border:1px solid var(--model)}
+</style>
+<style>
+.parts{display:flex;gap:10px;flex-wrap:wrap}
+.parts a{font:600 14px var(--body);text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--panel)}
+.parts a:hover{border-color:var(--accent)}
+.parts a[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.part{border-top:none!important;gap:40px}
+.part>.parth{margin-bottom:-24px}
+.part{display:flex;flex-direction:column;gap:16px;padding-top:8px;border-top:2px solid var(--fg);scroll-margin-top:12px}
+.parth{font-size:clamp(26px,3.6vw,34px)}
+h3.sub{margin:0;font-family:var(--display);font-size:19px;font-weight:700}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:820px){.twocol{grid-template-columns:1fr}}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.gcard{background:var(--panel);border:1px solid var(--grid);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.gimg{position:relative;aspect-ratio:560/400;background:#0c0e0e}
+.gimg img,.gimg canvas{position:absolute;inset:0;width:100%;height:100%}
+.gmeta{padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:2px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.gmeta b{color:var(--fg);font-family:var(--display);font-size:14px}
+</style>
+<style>
+.hero{position:relative;border-radius:12px;overflow:hidden;min-height:clamp(320px,52vw,460px);display:flex;align-items:flex-end;background:#1d2326;isolation:isolate}
+.hero .slides,.hero .slides i{position:absolute;inset:0}
+.hero .slides i{background-size:cover;background-position:center 60%;opacity:0;animation:heroFade 24s infinite}
+.hero .slides i:nth-child(1){animation-delay:0s}
+.hero .slides i:nth-child(2){animation-delay:8s}
+.hero .slides i:nth-child(3){animation-delay:16s}
+@keyframes heroFade{0%{opacity:0}4%{opacity:1}33%{opacity:1}38%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hero .slides i{animation:none}.hero .slides i:nth-child(1){opacity:1}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,16,.15) 0%,rgba(10,14,16,.35) 40%,rgba(10,14,16,.82) 100%);z-index:1}
+.hero-text{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;padding:28px max(20px,3vw) 30px}
+.hero-text h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.hero-text p{color:rgba(255,255,255,.9);max-width:64ch}
+.hero-text .eyebrow{color:rgba(255,255,255,.75)}
+.hero-cap{position:absolute;z-index:2;top:12px;right:14px;font:500 11.5px var(--mono);color:rgba(255,255,255,.85);background:rgba(10,14,16,.45);padding:4px 8px;border-radius:4px}
+@media (max-width:520px){.hero{flex-direction:column;justify-content:flex-end;align-items:stretch}.hero::after{background:linear-gradient(180deg,rgba(10,14,16,.55) 0%,rgba(10,14,16,.72) 45%,rgba(10,14,16,.88) 100%)}.hero-text{padding-bottom:10px}.hero-cap{position:relative;top:auto;right:auto;align-self:flex-start;margin:0 20px 16px}}
+</style>
+<main>
+<header>
+  <div class="hero">
+    <div class="slides" aria-hidden="true"><i style="background-image:url(photos/minde-2025-02-01-1.jpg)"></i><i style="background-image:url(photos/minde-2025-02-01-2.jpg)"></i><i style="background-image:url(photos/minde-2025-02-01-3.jpg)"></i></div>
+    <div class="hero-text">
+    <div class="eyebrow">Polje de Minde · 39.52° N, 8.68° W · Landsat 1984– · Sentinel-2 &amp; Sentinel-1 2016– · rainfall 1950–</div>
+    <h1>Mar de Minde from orbit</h1>
+    <p>When winter rain saturates the limestone of the Serra de Aire e Candeeiros, springs rise through the floor of the Minde polje and a temporary lake forms on the valley floor west of the town. This page measures that lake on every usable satellite image since 1984, ties it to rainfall, and uses that link to estimate the lake for winters without images back to 1950. The first tab shows the situation now and the chance of a lake in the coming weeks; the second holds the full history.</p>
+    </div>
+    <div class="hero-cap">The polje flooded, 1 February 2025</div>
+  </div>
+  <div class="key">
+    <div><b>Measured <span class="badge m">measured</span></b>Read from a satellite image of that day: Landsat (1984–), Sentinel-2 (2016–) or Sentinel-1 radar (2016–). Every measured value links to its image in the scene browser.</div>
+    <div class="e"><b>Estimated <span class="badge e">estimate</span></b>Calculated from rainfall, not seen. The lake is assumed present when the previous 90 days brought at least 310 mm of rain. Shown hatched or in italics. Checked against Landsat for 1985–2015: right in 22 of 25 winters.</div>
+  </div>
+  <nav class="parts" role="tablist" aria-label="Page parts"><a href="#now" role="tab" id="tab-now">Now and outlook</a><a href="#history" role="tab" id="tab-history">History, 1950–2026</a></nav>
+</header>
+
+<div id="now" class="part">
+  <h2 class="parth">Now and outlook</h2>
+  <p id="now-status">Loading the latest rain and images…</p>
+  <div class="stats" id="now-stats"></div>
+
+  <section>
+    <h3 class="sub">Rain in the last four months</h3>
+    <p>Bars are weekly rain totals (left axis); outlined bars are weeks estimated by the GEOS-IT weather model because satellite rainfall is not yet available. The line is the rain of the previous 90 days (right axis), the window that best predicts the lake. The lake becomes possible when the line passes 310 mm and likely past about 490 mm. Below the chart, each mark is a satellite pass: filled when the polje was clear enough to measure.</p>
+    <div class="legend"><span><i class="sw" style="background:var(--wet)"></i>Weekly rain, satellite</span><span><i class="sw" style="border:1.5px solid var(--wet);background:none"></i>Weekly rain, weather model</span><span><i class="sw" style="background:var(--fg)"></i>Rain in previous 90 days, mm</span><span><i class="sw" style="background:var(--open);border-radius:50%"></i>Sentinel-2</span><span><i class="sw" style="background:var(--wet);border-radius:50%"></i>Landsat</span><span><i class="sw" style="background:var(--radar);border-radius:50%"></i>Radar</span></div>
+    <div class="chart" id="now-rain"></div>
+  </section>
+
+  <section>
+    <h3 class="sub">Chance of a lake in the coming weeks <span class="badge e">estimate</span></h3>
+    <p>Today's 90-day rain is carried forward with the rain that actually followed this date in each of the past winters since 1950. Filled bars give the chance that the lake (at least 0.2 km² of open water) is present in each week; the line gives the chance that 90-day rain has reached the 310 mm threshold by then. Outlined bars give the chance of a storm that can flood the polje briefly even below that threshold: at least 100 mm in 7 days on ground that already had 140 mm in the previous 90 days. Since 1984 such storms were followed by flooding on every clear image (4 of 4) when the 90-day rule was silent, as on 1 February 2025. The fan on the right shows those past-winter paths of 90-day rain.</p>
+    <div class="legend"><span><i class="sw" style="background:var(--open)"></i>Chance of a lake that week</span><span><i class="sw" style="border:1.5px solid var(--open);background:none"></i>Chance of a flooding storm that week</span><span><i class="sw" style="background:var(--fg)"></i>Chance 90-day rain has reached 310 mm</span></div>
+    <div class="twocol"><div class="chart" id="now-prob"></div><div class="chart" id="now-fan"></div></div>
+  </section>
+
+  <section>
+    <h3 class="sub">Latest images <span class="badge m">measured</span></h3>
+    <p>Every Sentinel-2, Landsat and Sentinel-1 radar image of the polje in the last 100 days, newest first. Detected water is drawn on clear images; cloudy optical images are shown but not measured. The yellow line is the polje floor.</p>
+    <div class="controls"><button id="g-all" aria-pressed="false">Show all images</button><button id="g-clear" aria-pressed="false">Measured only</button></div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</div>
+
+<div id="history" class="part">
+  <h2 class="parth">History, 1950–2026</h2>
+  <div class="stats" id="stats"></div>
+</div>
+
+<section>
+  <h2>Largest lake each season <span class="badge m">measured</span></h2>
+  <p>The largest extent seen on any optical image (Landsat or Sentinel-2) from October to June. Outlined bars are seasons with fewer than three usable images from December to March, so the real peak may have been missed. Click a bar to open the image.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--wet)"></i>Flooded or waterlogged</span><span><i class="sw" style="background:var(--open)"></i>Open water</span></div>
+  <div class="chart" id="peaks"></div>
+</section>
+
+<section>
+  <h2>Water level and volume <span class="badge m">measured</span></h2>
+  <p>Combining each lake outline with DGT's LiDAR terrain model (2 m, surveyed 2024–2025) gives its water level (the median ground height along the shoreline) and its volume (the water above the ground inside the outline). The polje floor bottoms out at about 191.9 m near Minde and rises to the north-west, so the lake fills from the south-east. Bars show the largest volume measured each season; the thin lines show a ±0.2 m uncertainty in water level, from the spread between Landsat and Sentinel-2 images taken a day apart. Click a bar to open the image.</p>
+  <div class="stats" id="vol-stats"></div>
+  <div class="chart" id="vol"></div>
+</section>
+
+<section>
+  <h2>Groundwater confirms it <span class="badge m">measured</span></h2>
+  <p>Well 329/21 of the national groundwater network records the level of the limestone aquifer. In the winters it rises above about 92 m, the polje floods; in the winters it stays lower, the polje stays dry. Its winter peak predicts the lake as well as rainfall does, from an independent field measurement. The well sits far below the polje floor, so it reflects the state of the whole aquifer rather than the polje's own water table. Bars (left axis) are the largest open water measured on images each season; dots (right axis) are the well's highest level between October and June, filled when above the threshold.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--open)"></i>Lake peak, open water</span><span><i class="sw" style="background:var(--fg);border-radius:50%"></i>Well 329/21 winter peak level</span><span><i class="sw" style="background:none;border-top:2px dashed var(--fg);border-radius:0;height:0;margin-top:6px"></i>92.3 m: above it the polje floods</span></div>
+  <div class="chart" id="gw"></div>
+  <div class="chart" style="padding:0;overflow-x:auto"><table id="gw-table"></table></div>
+</section>
+
+<section>
+  <h2>Rain and lake days, 1950 to 2026</h2>
+  <p>The black line, read on the right axis, is observed rainfall: the wettest 90 days of each season, from the IPMA rain-gauge grid up to 1996/97 and from satellite after. Every season whose dot rises above the dashed 310 mm line gets an estimated lake. Bars are read on the left axis, in days. Hatched bars are that rainfall estimate of how many days the lake lasted (90-day rain at or above 310 mm). Blue is what images measured: the solid bar runs between the first and last image showing the lake, and the thin line reaches to the nearest images without one, so the real duration lies between the two. Before 1984/85 there are no images and only the estimate exists. The violet dot is the deep lake on radar, from 2015/16.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--fg);border-radius:50%"></i>Wettest 90 days of rain, observed</span><span><i class="sw hatch"></i>Lake days, estimated from rainfall</span><span><i class="sw" style="background:var(--open)"></i>Lake days, measured on optical images (min to max)</span><span><i class="sw" style="background:var(--radar);border-radius:50%"></i>Deep lake days, measured on radar</span></div>
+  <div class="chart" id="hist"></div>
+  <div class="chart" style="padding:0;overflow-x:auto"><table id="decades"></table></div>
+</section>
+
+<section>
+  <h2>Rainfall drives the lake</h2>
+  <p>Each point is one clear image since 1984: the rain of the 90 days before it against the open water measured on it. Below about 310 mm the polje stays dry. Above it a lake is possible, and past about 490 mm it is more likely than not. This relationship is what the estimates rest on.</p>
+  <div class="legend"><span><i class="sw" style="background:var(--open)"></i>Sentinel-2 image</span><span><i class="sw" style="background:var(--wet)"></i>Landsat image</span></div>
+  <div class="chart" id="scatter"></div>
+</section>
+
+<section>
+  <h2>Season by season</h2>
+  <p>Hydrological year from September to August. Measured columns come from images; estimated columns (italic, shaded) come from rainfall. On optical images the lake counts as present when open water reaches 0.2 km²; on radar, when deep open water reaches 0.15 km² on consecutive passes.</p>
+  <div class="chart" style="padding:0;overflow-x:auto"><table id="season"></table></div>
+</section>
+
+<section>
+  <h2>How each season rose and fell</h2>
+  <p>October to June, one panel per season since 1984/85 on the same scale. Points and lines are measurements; the hatched grey area is the rainfall estimate of open water, which fills the gaps between images. Click a point or the radar line to open that image.</p>
+  <div class="legend"><span><i class="sw hatch"></i>Open water, estimated from rainfall</span><span><i class="sw" style="background:var(--wet)"></i>Flooded or waterlogged, measured</span><span><i class="sw" style="background:var(--open)"></i>Open water, measured</span><span><i class="sw" style="background:var(--radar)"></i>Deep open water, radar</span></div>
+  <div class="multi" id="multi"></div>
+</section>
+
+<section id="browser">
+  <h2>Scene browser <span class="badge m">measured</span></h2>
+  <p>Every image behind the measurements. Sentinel-2 is true colour at 10 m; Landsat is true colour at 30 m, shown on a 20 m grid; Sentinel-1 is radar at 20 m, where smooth water is dark. Grey patches on Landsat are cloud, shadow or missing data that were left out. The yellow line marks the polje floor used for the measurement.</p>
+  <div class="viewer">
+    <div class="stage" id="stage">
+      <img id="img" alt="Sentinel-2 true-colour image of the Minde polje">
+      <canvas id="rc" width="560" height="400" hidden aria-label="Landsat or radar image of the Minde polje"></canvas>
+      <canvas id="ov" width="560" height="400"></canvas>
+      <canvas id="pl" width="560" height="400"></canvas>
+      <span class="tag" style="left:79%;top:46%">Minde</span>
+      <span class="tag" style="left:2%;top:4%">N ↑</span>
+      <i class="bar"></i><div class="scale">1 km</div>
+    </div>
+    <div class="side">
+      <div class="readout">
+        <div class="controls" role="group" aria-label="Satellite"><button id="s-opt" aria-pressed="true">Sentinel-2</button><button id="s-ls" aria-pressed="false">Landsat</button><button id="s-rad" aria-pressed="false">Radar</button></div>
+        <div class="eyebrow" id="rd-sensor">Sentinel-2 · optical</div>
+        <div class="d" id="rd-date">–</div>
+        <div class="row opt"><span><i class="sw" style="background:var(--wet)"></i>Flooded or waterlogged</span><span id="rd-f">–</span></div>
+        <div class="row opt"><span><i class="sw" style="background:var(--open)"></i>Open water</span><span id="rd-o">–</span></div>
+        <div class="row opt"><span>Polje cloud-free</span><span id="rd-c">–</span></div>
+        <div class="row opt" id="rd-vrow" hidden><span>Water level · volume</span><span id="rd-v">–</span></div>
+        <div class="row rad" hidden><span><i class="sw" style="background:var(--radar)"></i>Deep open water</span><span id="rd-r">–</span></div>
+        <div class="row rad" hidden style="font-size:12px;color:var(--muted)"><span id="rd-orb"></span></div>
+        <span class="pill" id="rd-hz" hidden>Hazy image: open water under-read</span>
+      </div>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Image">
+      <div class="controls">
+        <button id="prev" aria-label="Previous image">◀</button>
+        <button id="play" aria-pressed="false">Play</button>
+        <button id="next" aria-label="Next image">▶</button>
+        <button id="floods">Lakes only</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="showov" checked> Show detected water</label>
+      <label class="chk"><input type="checkbox" id="showpl" checked> Show polje outline</label>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>How it was measured and estimated</h2>
+  <div class="method">
+    <div><h3>Optical images <span class="badge m">measured</span></h3><p>Landsat 4, 5, 7, 8 and 9 surface reflectance (Collection 2, path 204, via Microsoft Planetary Computer), 1984 to 2026: 503 dates with the polje at least 60% clear after removing cloud, shadow and Landsat 7 stripe gaps, which are scaled up to the full polje. Sentinel-2 L2A (AWS), 2016 to 2026: 165 clear dates. Landsat and Sentinel-2 images within a day of each other agree on open water to within 0.02 km² on average (correlation 1.00).</p></div>
+    <div><h3>Polje outline</h3><p>Water is counted inside one fixed outline of the polje floor (4.7 km²), drawn from the union of every large flood seen on Landsat since 1984 and widened by 80 m. An earlier outline drawn only from 2016–2026 floods (2.8 km²) cut off part of the biggest lakes, such as 2001; all figures here use the wider one.</p></div>
+    <div><h3>Water tests <span class="badge m">measured</span></h3><p>Flooded or waterlogged: near-infrared below half the median of the surrounding land on the same image, which also catches flooded grass. Open water: shortwave infrared below a quarter of the surrounding land; only standing water absorbs it this strongly. Hazy images, flagged, read open water low.</p></div>
+    <div><h3>Level and volume <span class="badge m">measured</span></h3><p>DGT LiDAR terrain model (MDT, 2 m, 2024–2025, vertical accuracy better than 10 cm), averaged to 10 m and covering the whole polje. On each clear image (73 dates) the lake's water bodies that reach the floor below 193.0 m are kept; the level is the median ground height along their shoreline and the volume the sum of water depth over them. Landsat and Sentinel-2 a day apart give levels within 0.06–0.38 m, so volumes carry about ±0.2 m × lake area. The earlier Copernicus 30 m model put levels 0.5 m higher on average.</p></div>
+    <div><h3>Groundwater <span class="badge m">measured</span></h3><p>Groundwater levels from the SNIRH network of the Agência Portuguesa do Ambiente (APA), 16 wells in the Maciço Calcário Estremenho aquifer. For each season the highest level between October and June is compared with the lake measured on images. Only these seasonal peaks are shown here.</p></div>
+    <div><h3>Radar <span class="badge m">measured</span></h3><p>Sentinel-1 terrain-corrected VV backscatter (Planetary Computer), 1,532 passes since January 2016. Deep open water: at least 4 dB darker than the same orbit's dry-season image. Shallow flooding through grass barely changes radar, so radar marks only the deep-lake phase. Against same-day optical open water: correlation 0.90.</p></div>
+    <div><h3>Rainfall</h3><p>1950 to 1997: IPMA PT02 daily grid (0.2°, from 806 rain gauges), four cells around Minde, scaled by 0.866 to match the satellite series where both exist (1998 to 2003, 90-day correlation 0.98). 1998 to 14 Sep 2026: NASA GPM IMERG (0.1°, via NASA POWER). 15 Sep to 15 Nov 2026: GEOS-IT model rainfall, scaled by 1.19.</p></div>
+    <div><h3>Estimates <span class="badge e">estimate</span></h3><p>Lake present when 90-day rain is at least 310 mm, a threshold fitted to the Sentinel-2 images of 2016 to 2026 only. Tested on the 25 Landsat seasons of 1985 to 2015 with at least three December–March images, which it never saw: 22 correct, two false alarms (1987/88, 2014/15) and one miss (2001/02, a single borderline image with 0.21 km² of open water). Estimated open-water area comes from a leaky-bucket aquifer store (half-life about 55 days) fitted to the measured areas.</p></div>
+    <div><h3>Two kinds of flood <span class="badge e">estimate</span></h3><p>The 90-day rule describes the slow lake that forms when the whole limestone aquifer is full (well 329/21 above about 92 m). Heavy storms can also flood the polje quickly and shallowly while the aquifer is still low, as on 1 February 2025. Since 1984, 32 storms brought at least 100 mm in 7 days on wet ground; 14 of the 18 with a clear image within 3 weeks show flooding. When the 90-day rule was silent, all 4 storms on ground with at least 140 mm in the previous 90 days flooded the polje, and the 3 on drier ground did not. The sample is small, so the storm chance is shown separately from the lake chance.</p></div>
+    <div><h3>Limits</h3><p>Clouds hide many winter days, so measured durations are ranges and short peaks can be missed. 2023/24 had 949 mm of rain and 90-day rain above 310 mm for months, yet no lake: its rain fell steadily, not in storms. Satellite and gridded rainfall smooth out local intensity. Lake depth and groundwater levels were not available.</p></div>
+  </div>
+  <p style="font-size:13px">The authors thank IPMA, I.P. for the data provided for this work (PT02 gridded precipitation dataset). Belo-Pereira, M., E. Dutra and P. Viterbo, 2011: Evaluation of global precipitation data sets over the Iberian Peninsula. <i>J. Geophys. Res.</i>, 116, D20101, <a href="https://doi.org/10.1029/2010JD015481">doi:10.1029/2010JD015481</a>. PT02 is used here for research only; the page shows derived figures, not the dataset itself. Landsat data courtesy of the U.S. Geological Survey. Contains modified Copernicus Sentinel data 2016–2026. LiDAR terrain model: Direção-Geral do Território (DGT), 2024–2025. Groundwater levels: SNIRH, Agência Portuguesa do Ambiente.</p>
+</section>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const fmtD=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const sd=d=>d?fmtD(d).replace(/ \d{4}$/,""):"";
+const km=v=>v.toFixed(2)+" km²";
+const tip=$("#tip");
+function showTip(ev,html){tip.innerHTML=html;tip.hidden=false;const x=Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8),y=ev.clientY+14+tip.offsetHeight>innerHeight?ev.clientY-tip.offsetHeight-10:ev.clientY+14;tip.style.left=x+"px";tip.style.top=y+"px"}
+const hideTip=()=>tip.hidden=true;
+const season=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=9?y+1:y};
+const sLabel=y=>`${y-1}/${String(y).slice(2)}`;
+const EST='<span class="badge e">estimate</span>',MEA='<span class="badge m">measured</span>';
+const plat=p=>({L4:"Landsat 4",L5:"Landsat 5",L7:"Landsat 7",L8:"Landsat 8",L9:"Landsat 9"}[p]||p);
+
+let D,M,RD,LD,scenes,lscenes,rlist,dIdx={},byS2={},byLS={};
+let sensor="opt",list=[],idx=0,floodsOnly=false,timer=null,sheets={};
+fetch("now.json").then(r=>r.json()).then(n=>{NOW=n;if(D)nowAll()}).catch(()=>{$("#now-status").textContent="The latest data could not be loaded."});
+Promise.all(["data.json","model.json","radar.json","landsat.json"].map(f=>fetch(f).then(r=>r.json()))).then(([j,m,rd,ld])=>{
+  D=j;M=m;RD=rd;LD=ld;scenes=j.scenes;lscenes=ld.scenes;rlist=rd.passes;
+  scenes.forEach((s,i)=>{s.i=i;s.src="S2";byS2[s.d]=s});lscenes.forEach((s,i)=>{s.i=i;s.src="LS";byLS[s.d]=s});
+  M.dates.forEach((d,i)=>dIdx[d]=i);list=scenes;init()});
+
+function decode(rle,n){const a=new Uint8Array(n);let p=0;for(let i=0;i<rle.length;i+=2){a.fill(rle[i],p,p+rle[i+1]);p+=rle[i+1]}return a}
+const T=()=>M.T,P50=()=>M.p50;
+const W0=(box,min=520)=>Math.max(box.clientWidth-24,min);
+function axisY(svg,m,W,y,ticks,fmt=v=>v){ticks.forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:css("--grid")},svg);el("text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"},svg).textContent=fmt(v)})}
+function hatch(svg,id){const d=el("defs",{},svg),p=el("pattern",{id,width:5,height:5,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},d);
+  el("rect",{width:5,height:5,fill:css("--panel")},p);el("rect",{width:2.2,height:5,fill:css("--model")},p);return`url(#${id})`}
+const rbar=(g,cx,y0,y1,w,attrs)=>{const h=Math.max(0,y0-y1),r=Math.min(3,h/2,w/2);return el("path",Object.assign({d:`M${cx-w/2},${y0}v${-(h-r)}q0,${-r} ${r},${-r}h${w-2*r}q${r},0 ${r},${r}v${h-r}z`},attrs),g)};
+// find image of a measured value
+function imgFor(d){if(byS2[d])return byS2[d];if(byLS[d])return byLS[d];return null}
+function open(img){if(!img)return;img.src==="S2"?jumpTo("opt",img):jumpTo("ls",img)}
+
+function init(){
+  const S=M.seasons.filter(s=>s.season>=1985);
+  const top=S.reduce((a,b)=>(b.m_peakO||0)>(a.m_peakO||0)?b:a);
+  const lake=S.filter(s=>s.m_lake).length,big=S.filter(s=>(s.m_peakO||0)>=1).length,V=M.validation;
+  const topImg=imgFor(top.m_peakO_date);
+  $("#stats").innerHTML=[
+    [`${top.m_peakO.toFixed(2)}<small style='font-size:15px'> km²</small>`,`Largest open water measured: ${fmtD(top.m_peakO_date)}, ${topImg&&topImg.src==="LS"?plat(topImg.p):"Sentinel-2"}`,"m"],
+    [`${lake} of ${S.length}`,`Seasons with a lake measured, 1984/85 to 2025/26; ${big} reached 1 km² of open water`,"m"],
+    [`${(lscenes.length+scenes.length).toLocaleString("en-GB")}`,`Clear optical images measured, plus ${rlist.length.toLocaleString("en-GB")} radar passes`,"m"],
+    [`${V.agree} of ${V.n}`,`Winters of 1985 to 2015 where the rainfall estimate matched the Landsat measurement`,"e"]
+  ].map(([b,s,k])=>`<div class="stat"${k==="e"?' style="border-style:dashed"':""}><b>${b}</b><span>${s}</span><span>${k==="m"?MEA:EST}</span></div>`).join("");
+  const all=()=>{nowAll();drawPeaks();drawVol();drawGW();drawHist();drawScatter();drawMulti()};
+  volStats();
+  {const h=$("#history");let n=h.nextElementSibling;while(n){const nx=n.nextElementSibling;h.appendChild(n);n=nx}}
+  all();decadeTable();seasonTable();setupViewer();route();addEventListener("hashchange",route);
+  $("#g-all").onclick=()=>{gMode=gMode==="all"?"recent":"all";gallery()};$("#g-clear").onclick=()=>{gMode=gMode==="clear"?"recent":"clear";gallery()};
+  addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(NOW){drawNowRain();drawNowProb();drawNowFan()}drawPeaks();drawVol();drawGW();drawHist();drawScatter()},150)});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",all);
+}
+
+function drawPeaks(){
+  const box=$("#peaks");box.innerHTML="";const S=M.seasons.filter(s=>s.season>=1985&&s.m_n);
+  const W=W0(box,640),H=270,m={l:44,r:10,t:24,b:30};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Measured peak lake area per season since 1985"},box);
+  const y=v=>m.t+(H-m.t-m.b)*(1-v/4);axisY(svg,m,W,y,[0,1,2,3,4]);
+  el("text",{x:m.l+4,y:m.t-8},svg).textContent="km²";
+  const bw=(W-m.l-m.r)/S.length,w=Math.min(18,bw*.7);
+  S.forEach((s,i)=>{const cx=m.l+bw*i+bw/2,g=el("g",{style:"cursor:pointer"},svg),few=(s.m_ncore||0)<3;
+    rbar(g,cx,y(0),y(s.m_peakF),w,few?{fill:"none",stroke:css("--wet"),"stroke-width":1.5}:{fill:css("--wet")});
+    rbar(g,cx,y(0),y(s.m_peakO),w*.5,few?{fill:"none",stroke:css("--open"),"stroke-width":1.5}:{fill:css("--open")});
+    if((s.season-1)%5===0)el("text",{x:cx,y:H-10,"text-anchor":"middle"},g).textContent=sLabel(s.season);
+    el("rect",{x:m.l+bw*i,y:m.t,width:bw,height:H-m.t-m.b,fill:"transparent"},g);
+    const im=imgFor(s.m_peakO>=0.05?s.m_peakO_date:s.m_peakF_date);
+    g.addEventListener("mousemove",e=>showTip(e,`<b>${sLabel(s.season)}</b> ${MEA}<br>${s.m_n} images (${s.m_ncore} Dec–Mar) · ${s.m_sensors.join(", ")}<br>Peak flooded ${km(s.m_peakF)} (${fmtD(s.m_peakF_date)})<br>Peak open water ${km(s.m_peakO)}${s.m_peakO_date?` (${fmtD(s.m_peakO_date)})`:""}${few?"<br><i>few winter images: peak may be missed</i>":""}`));
+    g.addEventListener("mouseleave",hideTip);g.addEventListener("click",()=>open(im));
+  });
+  el("line",{x1:m.l,x2:W-m.r,y1:y(0),y2:y(0),stroke:css("--line")},svg);
+}
+
+function volStats(){
+  const S=M.seasons.filter(s=>s.v_peak),top=S.reduce((a,b)=>b.v_peak>a.v_peak?b:a),cur=M.seasons.find(s=>s.season===2026);
+  const big=S.filter(s=>s.v_peak>=2).length;
+  $("#vol-stats").innerHTML=[
+    [`${top.v_peak.toFixed(1)}<small style='font-size:15px'> million m³</small>`,`Largest volume, ${fmtD(top.v_peak_date)}: about ${(Math.round(top.v_peak*1e6/2500/100)*100).toLocaleString("en-GB")} Olympic pools`],
+    [`${top.h_peak.toFixed(1)}<small style='font-size:15px'> m</small>`,`Highest water level, ${top.depth_peak.toFixed(1)} m above the lowest point of the floor`],
+    [`${cur.v_peak.toFixed(1)}<small style='font-size:15px'> million m³</small>`,`Peak of 2025/26, ${fmtD(cur.v_peak_date)}, level ${cur.h_peak.toFixed(1)} m`],
+    [`${big}`,`Seasons since 1984/85 that held 2 million m³ or more`]
+  ].map(([b,t])=>`<div class="stat"><b>${b}</b><span>${t}</span><span>${MEA}</span></div>`).join("");
+}
+function drawVol(){
+  const box=$("#vol");box.innerHTML="";const S=M.seasons.filter(s=>s.season>=1985);
+  const W=W0(box,640),H=260,m={l:44,r:10,t:24,b:30};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Peak lake volume per season since 1985"},box);
+  const y=v=>m.t+(H-m.t-m.b)*(1-Math.min(v,14)/14);axisY(svg,m,W,y,[0,2,4,6,8,10,12,14]);
+  el("text",{x:m.l+4,y:m.t-8},svg).textContent="million m³";
+  const bw=(W-m.l-m.r)/S.length,w=Math.min(18,bw*.7);
+  S.forEach((s,i)=>{const cx=m.l+bw*i+bw/2,g=el("g",{style:"cursor:pointer"},svg),v=s.v_peak||0;
+    if(v>0){const e=0.2*s.v_area;rbar(g,cx,y(0),y(v),w,{fill:css("--open")});
+      el("line",{x1:cx,x2:cx,y1:y(Math.max(0,v-e)),y2:y(v+e),stroke:css("--fg2"),"stroke-width":1},g);
+      if(v>=2)el("text",{x:cx,y:y(v+e)-5,"text-anchor":"middle",class:"lbl"},g).textContent=v.toFixed(1)}
+    else if(s.m_n)el("circle",{cx,cy:y(0)-4,r:2.6,fill:css("--panel"),stroke:css("--open"),"stroke-width":1.3},g);
+    if((s.season-1)%5===0)el("text",{x:cx,y:H-10,"text-anchor":"middle"},g).textContent=sLabel(s.season);
+    el("rect",{x:m.l+bw*i,y:m.t,width:bw,height:H-m.t-m.b,fill:"transparent"},g);
+    g.addEventListener("mousemove",e=>showTip(e,`<b>${sLabel(s.season)}</b> ${MEA}<br>${v>0?`Peak volume ${v.toFixed(2)} million m³ (± ${(0.2*s.v_area).toFixed(1)})<br>Water level ${s.h_peak.toFixed(1)} m · deepest ${s.depth_peak.toFixed(1)} m<br>Lake ${km(s.v_area)} on ${fmtD(s.v_peak_date)}`:"No lake on a clear image"}`));
+    g.addEventListener("mouseleave",hideTip);if(v>0)g.addEventListener("click",()=>open(imgFor(s.v_peak_date)));
+  });
+  el("line",{x1:m.l,x2:W-m.r,y1:y(0),y2:y(0),stroke:css("--line")},svg);
+}
+
+function drawGW(){
+  const box=$("#gw");if(!box||!M.wells)return;box.innerHTML="";const w=M.wells["329/21"];
+  const S=M.seasons.filter(s=>s.season>=2000),W=W0(box,600),H=300,m={l:46,r:56,t:28,b:30};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Measured lake peak per season and well 329/21 winter peak level"},box);
+  const bot=H-m.b,top=m.t,bw=(W-m.l-m.r)/S.length,cx=i=>m.l+bw*i+bw/2;
+  const pk=Object.values(w.peak),lo=Math.floor(Math.min(...pk)-1),hi=Math.ceil(Math.max(...pk)+1);
+  const Y=v=>bot-(bot-top)*Math.min(v,4)/4,RY=v=>bot-(bot-top)*(v-lo)/(hi-lo);
+  [0,1,2,3,4].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-8,y:Y(v)+4,"text-anchor":"end",style:`fill:${css("--open")}`},svg).textContent=v});
+  el("text",{x:m.l-8,y:top-14,style:`fill:${css("--open")}`},svg).textContent="← lake, km² open water";
+  for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/5)))el("text",{x:W-m.r+8,y:RY(v)+4,style:`fill:${css("--fg")}`},svg).textContent=v;
+  el("text",{x:W-m.r+52,y:top-14,"text-anchor":"end",style:`fill:${css("--fg")}`},svg).textContent="well 329/21, m a.s.l. →";
+  S.forEach((s,i)=>{if(s.m_n)rbar(svg,cx(i),Y(0),Y(s.m_peakO||0),Math.min(16,bw*.6),{fill:css("--open")});
+    if((s.season-1)%5===0)el("text",{x:cx(i),y:H-10,"text-anchor":"middle"},svg).textContent=sLabel(s.season)});
+  el("line",{x1:m.l,x2:W-m.r,y1:RY(w.threshold),y2:RY(w.threshold),stroke:css("--fg"),"stroke-dasharray":"5 4"},svg);
+  const pts=S.map((s,i)=>[i,w.peak[s.season]]).filter(p=>p[1]!=null);
+  el("path",{d:pts.map(([i,v],k)=>`${k?"L":"M"}${cx(i).toFixed(1)},${RY(v).toFixed(1)}`).join(""),fill:"none",stroke:css("--fg"),"stroke-width":1.4,opacity:.7},svg);
+  pts.forEach(([i,v])=>el("circle",{cx:cx(i),cy:RY(v),r:3.4,fill:v>=w.threshold?css("--fg"):css("--panel"),stroke:css("--fg"),"stroke-width":1.3},svg));
+  S.forEach((s,i)=>{const h=el("rect",{x:m.l+bw*i,y:top,width:bw,height:bot-top,fill:"transparent"},svg),v=w.peak[s.season];
+    h.addEventListener("mousemove",e=>showTip(e,`<b>${sLabel(s.season)}</b> ${MEA}<br>Lake peak ${s.m_n?km(s.m_peakO||0):"no images"}${s.m_lake?"":" (no lake)"}<br>Well 329/21 winter peak ${v!=null?v.toFixed(1)+" m":"no data"}`));h.addEventListener("mouseleave",hideTip)});
+  el("line",{x1:m.l,x2:W-m.r,y1:bot,y2:bot,stroke:css("--line")},svg);
+  $("#gw-table").innerHTML=`<thead><tr><th>Well (SNIRH code)</th><th>Seasons compared</th><th>Rank correlation with lake peak</th><th>Lake / no lake (AUC)</th><th>Best threshold</th><th>Seasons right</th></tr></thead><tbody>`+
+    Object.entries(M.wells).map(([k,x])=>`<tr><td>${k}</td><td>${x.n}</td><td>${x.rho.toFixed(2)}</td><td>${x.auc.toFixed(2)}</td><td>${x.threshold} m</td><td>${Math.round(x.acc*100)}%</td></tr>`).join("")+`</tbody>`;
+}
+
+function radarSeason(y){
+  const ps=rlist.filter(p=>p.s===y);if(!ps.length)return null;
+  const sm=ps.map((p,i)=>{const w=[ps[i-1],p,ps[i+1]].filter(Boolean).map(q=>q.a).sort((a,b)=>a-b);return w[Math.floor(w.length/2)]});
+  const on=ps.filter((p,i)=>sm[i]>=0.15).map(p=>Date.parse(p.t.slice(0,10)+"T00:00:00Z"));
+  const ep=[];on.forEach(t=>{const l=ep[ep.length-1];if(l&&t-l[1]<=15*864e5)l[1]=t;else ep.push([t,t])});
+  const pk=ps.reduce((a,b)=>b.a>a.a?b:a);
+  return{n:ps.length,days:ep.reduce((s,[a,b])=>s+(b-a)/864e5+1,0),ep,peak:pk.a,peakT:pk.t,partial:y===2016};
+}
+
+function drawHist(){
+  const box=$("#hist");box.innerHTML="";const W=W0(box,640),m={l:48,r:52,t:30,b:30},H=360;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Lake days (left axis) and wettest 90 days of rain (right axis) per season since 1950"},box);
+  const hf=hatch(svg,"h1"),S=M.seasons,bw=(W-m.l-m.r)/S.length,w=Math.min(14,bw*.72),cxOf=i=>m.l+bw*i+bw/2;
+  const top=m.t,bot=H-m.b,Y=v=>bot-(bot-top)*Math.min(v,250)/250,RY=v=>bot-(bot-top)*Math.min(v,1000)/1000;
+  // left axis: lake days (gridlines follow it)
+  [0,50,100,150,200,250].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-8,y:Y(v)+4,"text-anchor":"end",style:`fill:${css("--open")}`},svg).textContent=v});
+  el("text",{x:m.l-8,y:top-14,"text-anchor":"start",style:`fill:${css("--open")}`},svg).textContent="← lake days";
+  // right axis: rain mm
+  [0,200,400,600,800,1000].forEach(v=>el("text",{x:W-m.r+8,y:RY(v)+4,style:`fill:${css("--fg")}`},svg).textContent=v);
+  el("text",{x:W-m.r+44,y:top-14,"text-anchor":"end",style:`fill:${css("--fg")}`},svg).textContent="wettest 90 days of rain, mm →";
+  el("line",{x1:W-m.r,x2:W-m.r,y1:top,y2:bot,stroke:css("--line")},svg);el("line",{x1:m.l,x2:m.l,y1:top,y2:bot,stroke:css("--line")},svg);
+  // image era divider
+  const xImg=m.l+bw*S.findIndex(s=>s.season===1985);
+  el("line",{x1:xImg,x2:xImg,y1:top,y2:bot,stroke:css("--fg2"),"stroke-dasharray":"3 3"},svg);
+  el("text",{x:xImg-6,y:top+10,"text-anchor":"end",class:"lbl"},svg).textContent="estimate only";
+  el("text",{x:xImg+6,y:top+10,class:"lbl"},svg).textContent="estimate + measured";
+  // bars + measured
+  S.forEach((s,i)=>{const cx=cxOf(i),g=el("g",{},svg),v=s.lake_days_model;
+    if(v>0)rbar(g,cx,Y(0),Y(v),w,{fill:hf,stroke:css("--model"),"stroke-width":.8});
+    if(s.m_n){ if(s.m_lake){el("line",{x1:cx,x2:cx,y1:Y(s.m_dmin),y2:Y(s.m_dmax),stroke:css("--open"),"stroke-width":1.5},g);
+        el("line",{x1:cx-3,x2:cx+3,y1:Y(s.m_dmax),y2:Y(s.m_dmax),stroke:css("--open"),"stroke-width":1.5},g);
+        el("rect",{x:cx-2.5,y:Y(s.m_dmin),width:5,height:Math.max(2,Y(0)-Y(s.m_dmin)),rx:1.5,fill:css("--open")},g)}
+      else el("circle",{cx,cy:Y(0)-4,r:2.6,fill:css("--panel"),stroke:css("--open"),"stroke-width":1.3},g)}
+    const rs=radarSeason(s.season);
+    if(rs)el("circle",{cx,cy:Y(rs.days)-(rs.days?0:9),r:3.4,fill:rs.days?css("--radar"):css("--panel"),stroke:rs.days?css("--panel"):css("--radar"),"stroke-width":1.3},g);
+    if((s.season-1)%10===0)el("text",{x:cx,y:H-10,"text-anchor":"middle"},g).textContent=sLabel(s.season);
+  });
+  // rain line + threshold (right axis)
+  el("line",{x1:m.l,x2:W-m.r,y1:RY(T()),y2:RY(T()),stroke:css("--fg"),"stroke-dasharray":"5 4","stroke-width":1},svg);
+  el("text",{x:m.l+6,y:RY(T())+14,class:"lbl"},svg).textContent=`${Math.round(T())} mm · lake threshold`;
+  el("path",{d:S.map((s,i)=>`${i?"L":"M"}${cxOf(i).toFixed(1)},${RY(s.p90max).toFixed(1)}`).join(""),fill:"none",stroke:css("--fg"),"stroke-width":1.3,opacity:.7},svg);
+  S.forEach((s,i)=>{const up=s.p90max>=T();el("circle",{cx:cxOf(i),cy:RY(s.p90max),r:3,fill:up?css("--fg"):css("--panel"),stroke:css("--fg"),"stroke-width":1.3},svg)});
+  // hover targets
+  S.forEach((s,i)=>{const v=s.lake_days_model,rs=radarSeason(s.season),h=el("rect",{x:m.l+bw*i,y:top,width:bw,height:bot-top,fill:"transparent"},svg);
+    h.addEventListener("mousemove",e=>showTip(e,`<b>${sLabel(s.season)}</b><br>Wettest 90 days: ${s.p90max} mm (${s.season<=1997?"IPMA rain gauges":"satellite"}) · season total ${s.rain} mm<br>Lake days ${EST} ${v}${s.m_n?`<br>Lake ${MEA} ${s.m_lake?`${s.m_dmin} to ${s.m_dmax} days, seen ${sd(s.m_first)} – ${sd(s.m_last)}`:`none on ${s.m_n} images`}`:"<br><i>no satellite images</i>"}${rs?`<br>Deep lake on radar ${MEA} ${rs.days} days${rs.partial?" (from Jan)":""}`:""}`));
+    h.addEventListener("mouseleave",hideTip)});
+  el("line",{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:css("--line")},svg);
+}
+
+function decadeTable(){
+  const G={};M.seasons.forEach(s=>{const d=Math.floor((s.season-1)/10)*10;(G[d]??=[]).push(s)});
+  const rows=Object.keys(G).sort().map(d=>{const g=G[d],n=g.length,ms=g.filter(s=>s.m_n),mc=ms.filter(s=>(s.m_ncore||0)>=3);
+    const e=g.filter(s=>s.lake_days_model>0).length,eb=g.filter(s=>s.open_peak_model>=1).length,ed=Math.round(g.reduce((a,s)=>a+s.lake_days_model,0)/n);
+    const ml=ms.filter(s=>s.m_lake).length,mb=ms.filter(s=>(s.m_peakO||0)>=1).length;
+    return `<tr><td>${d}s${n<10?` <span style="color:var(--muted)">(${n})</span>`:""}</td>`+
+      (ms.length?`<td>${ms.length}${ms.length<n?` of ${n}`:""}</td><td>${ml}</td><td>${mb}</td>`:`<td colspan="3" style="text-align:center;color:var(--muted)">no images</td>`)+
+      `<td class="est">${e} of ${n}</td><td class="est">${ed}</td><td class="est">${eb}</td></tr>`}).join("");
+  $("#decades").innerHTML=`<thead><tr><th rowspan="2">Decade</th><th colspan="3" class="grp">Measured on images ${MEA}</th><th colspan="3" class="grp est">Estimated from rainfall ${EST}</th></tr>
+  <tr><th>Seasons with images</th><th>With a lake</th><th>Open water ≥ 1 km²</th><th class="est">With a lake</th><th class="est">Mean lake days</th><th class="est">Large lakes</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function seasonTable(){
+  const rsd=t=>sd(new Date(t).toISOString().slice(0,10));
+  const rows=M.seasons.slice().reverse().map(s=>{
+    const rs=radarSeason(s.season),o=!!s.m_n;
+    const ocols=o?`<td>${s.m_n} <span style="color:var(--muted)">(${s.m_ncore})</span></td><td style="text-align:left;white-space:nowrap">${s.m_sensors.map(x=>x.replace("Sentinel-2","S2")).join(", ")}</td><td>${s.m_peakF.toFixed(2)}</td><td>${s.m_peakO.toFixed(2)}</td><td style="text-align:left;white-space:nowrap">${s.m_lake?`${sd(s.m_first)} – ${sd(s.m_last)}`:"none"}</td><td>${s.m_lake?`${s.m_dmin}–${s.m_dmax}`:"0"}</td><td>${s.m_areadays.toFixed(0)}</td><td>${s.v_peak?s.h_peak.toFixed(1):""}</td><td>${s.v_peak?s.depth_peak.toFixed(1):""}</td><td>${s.v_peak?s.v_peak.toFixed(2):""}</td>`
+      :`<td colspan="10" style="text-align:center;color:var(--muted)">no images</td>`;
+    const rcols=rs?`<td style="text-align:left;white-space:nowrap">${rs.days?rs.ep.map(([a,b])=>`${rsd(a)} – ${rsd(b)}`).join(", "):"none"}${rs.partial?" *":""}</td><td>${rs.days}</td>`:`<td colspan="2"></td>`;
+    return `<tr><td>${sLabel(s.season)}</td>${ocols}${rcols}<td class="est">${s.rain}</td><td class="est">${s.p90max}</td><td class="est">${s.lake_days_model}</td></tr>`}).join("");
+  $("#season").innerHTML=`<thead><tr><th rowspan="2">Season</th><th colspan="10" class="grp">Optical images, Landsat and Sentinel-2 ${MEA}</th><th colspan="2" class="grp">Radar ${MEA}</th><th colspan="3" class="grp est">Rainfall ${EST}</th></tr>
+  <tr><th>Images (Dec–Mar)</th><th style="text-align:left">Satellites</th><th>Peak flooded km²</th><th>Peak open km²</th><th style="text-align:left">Lake seen</th><th>Days (min–max)</th><th>Area × days</th><th>Peak level m</th><th>Max depth m</th><th>Peak volume million m³</th><th style="text-align:left">Deep lake</th><th>Days</th><th class="est">Total mm</th><th class="est">Max 90-day mm</th><th class="est">Lake days</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td colspan="16" style="text-align:left;color:var(--muted);font-size:12px">* Radar archive starts in January 2016.</td></tr></tfoot>`;
+}
+
+function drawScatter(){
+  const box=$("#scatter");box.innerHTML="";const W=W0(box,360),H=300,m={l:44,r:14,t:20,b:36};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Measured open water against 90-day rainfall"},box);
+  const X=v=>m.l+(W-m.l-m.r)*Math.min(v,850)/850,Y=v=>m.t+(H-m.t-m.b)*(1-v/4);
+  axisY(svg,m,W,Y,[0,1,2,3,4]);el("text",{x:m.l+4,y:m.t-6},svg).textContent="open water measured, km²";
+  [0,200,400,600,800].forEach(v=>el("text",{x:X(v),y:H-18,"text-anchor":"middle"},svg).textContent=v);
+  el("text",{x:(m.l+W-m.r)/2,y:H-3,"text-anchor":"middle"},svg).textContent="rain in previous 90 days, mm";
+  [T(),P50()].forEach(v=>el("line",{x1:X(v),x2:X(v),y1:m.t,y2:Y(0),stroke:css("--fg2"),"stroke-dasharray":"4 4"},svg));
+  el("text",{x:X(T())-4,y:m.t+10,"text-anchor":"end",class:"lbl"},svg).textContent="possible";
+  el("text",{x:X(P50())+4,y:m.t+10,class:"lbl"},svg).textContent="likely";
+  const pts=[...lscenes.filter(s=>!s.hz).map(s=>({x:s.r90,y:s.o,d:s.d,c:"--wet",img:s,lab:plat(s.p)})),
+    ...M.obs.filter(o=>!o.hz).map(o=>({x:o.p90,y:o.o,d:o.d,c:"--open",img:byS2[o.d],lab:"Sentinel-2"}))].sort((a,b)=>a.y-b.y);
+  pts.forEach(p=>{const c=el("circle",{cx:X(p.x),cy:Y(p.y),r:3.8,fill:css(p.c),stroke:css("--panel"),"stroke-width":1.2,style:"cursor:pointer"},svg);
+    c.addEventListener("mousemove",e=>showTip(e,`<b>${fmtD(p.d)}</b> · ${p.lab}<br>${Math.round(p.x)} mm in previous 90 days<br>Open water ${km(p.y)}`));
+    c.addEventListener("mouseleave",hideTip);c.addEventListener("click",()=>open(p.img))});
+  el("line",{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:css("--line")},svg);
+}
+
+function drawMulti(){
+  const box=$("#multi");box.innerHTML="";const W=240,H=130,m={l:26,r:6,t:6,b:18};
+  const dayOf=d=>{const t=Date.parse(d+"T00:00:00Z"),y=season(d);return(t-Date.UTC(y-1,9,1))/864e5};
+  const X=v=>m.l+(W-m.l-m.r)*v/272,Y=v=>m.t+(H-m.t-m.b)*(1-Math.min(v,4)/4);
+  const G={};[...scenes,...lscenes].forEach(s=>(G[season(s.d)]??=[]).push(s));
+  M.seasons.filter(s=>s.season>=1985).sort((a,b)=>b.season-a.season).forEach(sm=>{const yr=sm.season;
+    const g=(G[yr]||[]).filter(s=>{const k=dayOf(s.d);return k>=0&&k<=272}).sort((a,b)=>a.d<b.d?-1:1);
+    const card=document.createElement("div");card.className="mini";
+    card.innerHTML=`<h3>${sLabel(yr)}<small>${g.length?`measured peak ${Math.max(...g.map(s=>s.o)).toFixed(2)} km²`:"no images"}</small></h3>`;box.appendChild(card);
+    const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img","aria-label":`Season ${sLabel(yr)} water area`},card);
+    const hf=hatch(svg,"hm"+yr);
+    [0,1,2,3,4].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-5,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v});
+    [["Oct",0],["Dec",61],["Feb",123],["Apr",182],["Jun",243]].forEach(([t,v])=>el("text",{x:X(v),y:H-4},svg).textContent=t);
+    const i0=dIdx[`${yr-1}-10-01`];const pts=[];
+    if(i0!=null)for(let k=0;k<=272;k++){const d=M.dates[i0+k];if(!d||d>M.end)break;const v=M.daily.ao[i0+k];if(v!=null)pts.push([dayOf(d),v])}
+    if(pts.length>1)el("path",{d:`M${X(pts[0][0])},${Y(0)}`+pts.map(([k,v])=>`L${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join("")+`L${X(pts[pts.length-1][0]).toFixed(1)},${Y(0)}Z`,fill:hf,stroke:css("--model"),"stroke-width":.6},svg);
+    const rp=rlist.filter(q=>q.s===yr).map(q=>({q,k:dayOf(q.t.slice(0,10))})).filter(o=>o.k>=0&&o.k<=272);
+    if(rp.length>1){el("path",{d:rp.map((o,i)=>`${i?"L":"M"}${X(o.k).toFixed(1)},${Y(o.q.a).toFixed(1)}`).join(""),fill:"none",stroke:css("--radar"),"stroke-width":1.3,"stroke-linejoin":"round"},svg);
+      const rh=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent",style:"cursor:pointer"},svg);
+      const near=e=>{const r=svg.getBoundingClientRect(),k=(e.clientX-r.left)/r.width*W;let b=rp[0];rp.forEach(o=>{if(Math.abs(X(o.k)-k)<Math.abs(X(b.k)-k))b=o});return b};
+      rh.addEventListener("mousemove",e=>{const b=near(e);showTip(e,`<b>Radar ${fmtD(b.q.t.slice(0,10))}</b> ${MEA}<br>Deep open water ${km(b.q.a)}<br><i>click to view</i>`)});
+      rh.addEventListener("mouseleave",hideTip);rh.addEventListener("click",e=>jumpTo("rad",near(e).q))}
+    const line=(k,col)=>{const gg=k==="o"?g.filter(s=>!s.hz):g;if(gg.length<2)return;el("path",{d:gg.map((s,i)=>`${i?"L":"M"}${X(dayOf(s.d)).toFixed(1)},${Y(s[k]).toFixed(1)}`).join(""),fill:"none",stroke:col,"stroke-width":1.8,"stroke-linejoin":"round"},svg)};
+    line("f",css("--wet"));line("o",css("--open"));
+    g.forEach(s=>{const x=X(dayOf(s.d));
+      [["f","--wet"],["o","--open"]].forEach(([k,c])=>{const a={fill:s.hz?css("--panel"):css(c),stroke:s.hz?css(c):css("--panel"),"stroke-width":s.hz?1.5:1.1};
+        s.src==="LS"?el("rect",Object.assign({x:x-2.8,y:Y(s[k])-2.8,width:5.6,height:5.6},a),svg):el("circle",Object.assign({cx:x,cy:Y(s[k]),r:3},a),svg)});
+      const hit=el("rect",{x:x-4,y:m.t,width:8,height:H-m.t-m.b,fill:"transparent",style:"cursor:pointer"},svg),mi=dIdx[s.d];
+      hit.addEventListener("mousemove",e=>showTip(e,`<b>${fmtD(s.d)}</b> · ${s.src==="LS"?plat(s.p):"Sentinel-2"} ${MEA}<br>Flooded ${km(s.f)}<br>Open water ${km(s.o)}${s.hz?"<br><i>hazy image</i>":""}${mi!=null&&M.daily.ao[mi]!=null?`<br>Rainfall ${EST} ≈ ${km(M.daily.ao[mi])}`:""}`));
+      hit.addEventListener("mouseleave",hideTip);hit.addEventListener("click",()=>open(s))});
+  });
+}
+
+// ---------- scene browser ----------
+function setupViewer(){
+  const pl=$("#pl").getContext("2d"),Mk=decode(D.polje,D.w*D.h),im=pl.createImageData(D.w,D.h);
+  for(let r=0;r<D.h;r++)for(let c=0;c<D.w;c++){const i=r*D.w+c;if(!Mk[i])continue;
+    const edge=r<2||c<2||r>=D.h-2||c>=D.w-2||!Mk[i-1]||!Mk[i+1]||!Mk[i-D.w]||!Mk[i+D.w]||!Mk[i-2]||!Mk[i+2]||!Mk[i-2*D.w]||!Mk[i+2*D.w];
+    if(edge)im.data.set([255,205,70,230],i*4)}
+  pl.putImageData(im,0,0);
+  $("#slider").addEventListener("input",e=>show(+e.target.value));
+  $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+  $("#play").onclick=()=>{if(timer)stop();else{$("#play").setAttribute("aria-pressed","true");$("#play").textContent="Pause";timer=setInterval(()=>step(1,true),sensor==="rad"?350:600)}};
+  $("#floods").onclick=()=>{const cur=list[idx];floodsOnly=!floodsOnly;$("#floods").setAttribute("aria-pressed",floodsOnly);setList(cur)};
+  $("#s-opt").onclick=()=>setSensor("opt");$("#s-ls").onclick=()=>setSensor("ls");$("#s-rad").onclick=()=>setSensor("rad");
+  $("#showov").onchange=e=>$("#ov").hidden=!e.target.checked;$("#showpl").onchange=e=>$("#pl").hidden=!e.target.checked;
+  addEventListener("keydown",e=>{if(e.target.type==="range"||e.target.tagName==="INPUT")return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+  show(scenes.indexOf(scenes.reduce((a,b)=>b.f>a.f?b:a)));
+}
+const keyOf=x=>x.d||x.t.slice(0,10);
+const baseOf=s=>s==="rad"?rlist:s==="ls"?lscenes:scenes;
+const isLake=x=>sensor==="rad"?x.a>=0.15:x.o>=0.2||x.f>=1;
+function setList(cur){const b=baseOf(sensor);list=floodsOnly?b.filter(isLake):b;const kd=cur?keyOf(cur):"";let k=list.findIndex(s=>keyOf(s)>=kd);if(k<0)k=list.length-1;show(Math.max(0,k))}
+function setSensor(s,at){const cur=at||list[idx];stop();sensor=s;
+  [["opt","#s-opt"],["ls","#s-ls"],["rad","#s-rad"]].forEach(([k,b])=>$(b).setAttribute("aria-pressed",k===s));
+  $("#img").hidden=s!=="opt";$("#rc").hidden=s==="opt";
+  document.querySelectorAll(".row.opt:not(#rd-vrow)").forEach(e=>e.hidden=s==="rad");if(s==="rad")$("#rd-vrow").hidden=true;document.querySelectorAll(".row.rad").forEach(e=>e.hidden=s!=="rad");
+  if(!at)setList(cur)}
+function stop(){clearInterval(timer);timer=null;$("#play").setAttribute("aria-pressed","false");$("#play").textContent="Play"}
+function step(d,wrap){let k=idx+d;if(k<0||k>=list.length){if(!wrap)return;k=(k+list.length)%list.length}show(k)}
+function jumpTo(s,item){if($("#history").hidden){history.replaceState(null,"","#history");route()}stop();floodsOnly=false;$("#floods").setAttribute("aria-pressed","false");setSensor(s,item);list=baseOf(s);show(list.indexOf(item));
+  $("#browser").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
+let mcan;
+function drawSprite(dir,meta,s,k){const rc=$("#rc").getContext("2d"),key=dir+s.s,sh=sheets[key]||(sheets[key]=Object.assign(new Image(),{src:`${dir}/${s.s}.jpg`}));
+  const draw=()=>{if(list[idx]!==s)return;rc.drawImage(sh,(s.k%meta.cols)*meta.w,Math.floor(s.k/meta.cols)*meta.h,meta.w,meta.h,0,0,560,400)};
+  if(sh.complete&&sh.naturalWidth)draw();else{rc.fillStyle="#111";rc.fillRect(0,0,560,400);sh.addEventListener("load",draw,{once:true})}
+  const nx=list[k+1];if(nx&&nx.s!==s.s&&!sheets[dir+nx.s])sheets[dir+nx.s]=Object.assign(new Image(),{src:`${dir}/${nx.s}.jpg`})}
+function lowOverlay(meta,rle,colors){mcan??=Object.assign(document.createElement("canvas"),{width:280,height:200});
+  const mc=mcan.getContext("2d"),a=decode(rle,meta.w*meta.h),im=mc.createImageData(meta.w,meta.h);
+  for(let i=0;i<a.length;i++)if(colors[a[i]])im.data.set(colors[a[i]],i*4);
+  mc.putImageData(im,0,0);const c=$("#ov").getContext("2d");c.imageSmoothingEnabled=false;c.drawImage(mcan,0,0,560,400)}
+function show(k){
+  idx=k;const s=list[k];if(!s)return;const sl=$("#slider");sl.max=list.length-1;sl.value=k;
+  const c=$("#ov").getContext("2d");c.clearRect(0,0,560,400);
+  if(sensor==="opt"){
+    $("#img").src=`s/${s.d}.jpg`;const a=decode(s.m,D.w*D.h),im=c.createImageData(D.w,D.h);
+    for(let i=0;i<a.length;i++){if(a[i]===1)im.data.set([150,215,255,165],i*4);else if(a[i]===2)im.data.set([30,100,220,215],i*4)}
+    c.putImageData(im,0,0);if(list[k+1])new Image().src=`s/${list[k+1].d}.jpg`;
+  } else if(sensor==="ls"){drawSprite("l",LD,s,k);lowOverlay(LD,s.m,{1:[150,215,255,165],2:[30,100,220,215],3:[120,120,120,170]})}
+  else {drawSprite("r",RD,s,k);lowOverlay(RD,s.m,{1:[166,140,240,200]})}
+  if(sensor==="rad"){const t=new Date(s.t+":00Z");$("#rd-sensor").textContent="Sentinel-1 · radar";$("#rd-date").textContent=fmtD(s.t.slice(0,10));$("#rd-r").textContent=km(s.a);
+    $("#rd-orb").textContent=`${s.dr==="A"?"Ascending":"Descending"} · track ${s.o} · ${String(t.getUTCHours()).padStart(2,"0")}:${String(t.getUTCMinutes()).padStart(2,"0")} UTC`;$("#rd-hz").hidden=true}
+  else{$("#rd-sensor").textContent=sensor==="ls"?`${plat(s.p)} · optical`:"Sentinel-2 · optical";$("#rd-date").textContent=fmtD(s.d);$("#rd-f").textContent=km(s.f);$("#rd-o").textContent=km(s.o);
+    $("#rd-c").textContent=Math.round(s.cl*100)+"%";$("#rd-hz").hidden=!s.hz;const vv=M.vol[s.d];$("#rd-vrow").hidden=!vv;if(vv)$("#rd-v").textContent=`${vv[0].toFixed(1)} m · ${vv[1].toFixed(2)} M m³`}
+}
+// ================= PART 1: NOW =================
+let NOW=null,gMode="recent";
+function route(){
+  const t=location.hash==="#history"||location.hash==="#browser"?"history":"now";
+  $("#now").hidden=t!=="now";$("#history").hidden=t!=="history";
+  $("#tab-now").setAttribute("aria-selected",t==="now");$("#tab-history").setAttribute("aria-selected",t==="history");
+  if(t==="now"){if(NOW){drawNowRain();drawNowProb();drawNowFan()}}else{drawPeaks();drawVol();drawGW();drawHist();drawScatter()}
+  if(location.hash==="#now"||location.hash==="#history")scrollTo(0,0);
+}
+function nowAll(){if(!NOW)return;nowStatus();drawNowRain();drawNowProb();drawNowFan();gallery()}
+const isClear=r=>r.src==="Sentinel-1"||(r.m&&!r.hz);
+function nowStatus(){
+  const R=NOW.rain,O=NOW.outlook,imgs=NOW.images;
+  const lastOpt=[...imgs].reverse().find(r=>r.src!=="Sentinel-1"&&r.m&&!r.hz),lastRad=[...imgs].reverse().find(r=>r.src==="Sentinel-1");
+  const lake=(lastOpt&&lastOpt.o>=0.2)||(lastRad&&lastRad.a>=0.15);
+  const st=O.storm;
+  $("#now-status").innerHTML=`Rain to <b>${fmtD(R.dates[R.dates.length-1])}</b>; latest image ${fmtD(imgs[imgs.length-1].d)}. ${lake?"<b>A lake is present.</b>":"<b>No lake at the moment.</b>"} ${lastOpt?`The last clear optical image (${lastOpt.src}, ${fmtD(lastOpt.d)}) shows ${km(lastOpt.o)} of open water`:""}${lastRad?`; the last radar pass (${fmtD(lastRad.d)}) shows ${km(lastRad.a)}.`:"."} Updated ${NOW.generated.replace("T"," ").replace("Z"," UTC")}.${st?`<br>${st.active?`<b>Storm warning:</b> ${Math.round(st.mm7)} mm fell in the 7 days to ${fmtD(st.end)} on already wet ground (${Math.round(st.ante90)} mm in the 90 days before), so a short flood is possible even below the lake threshold.`:`No flooding storm in the last 3 weeks: the wettest 7 days brought ${Math.round(st.mm7)} mm (to ${fmtD(st.end)})${st.mm7>=st.mm?`, but the ground was too dry (${Math.round(st.ante90)} mm in the 90 days before, ${st.ante_min} needed)`:` (${st.mm} mm needed)`}.`}`:""}`;
+  const w4=O.weeks[3],w8=O.weeks[7];
+  $("#now-stats").innerHTML=[
+    [`${Math.round(R.last90)}<small style='font-size:15px'> mm</small>`,`Rain in the last 90 days; normal for the date ${Math.round(R.norm90)} mm (1991–2020). ${O.need.possible>0?`${Math.round(O.need.possible)} mm short of the 310 mm threshold`:"Above the 310 mm threshold"}`,"m","Observed"],
+    [`${Math.round(R.last30)}<small style='font-size:15px'> mm</small>`,"Rain in the last 30 days","m","Observed"],
+    [`${Math.round(w4.p_lake*100)}%`,`Chance of a lake in 4 weeks (week of ${sd(addDays(O.t0,22))}); ${Math.round(w4.p_cross*100)}% that 90-day rain reaches 310 mm by then`,"e"],
+    [`${Math.round(w8.p_lake*100)}%`,`Chance of a lake in 8 weeks (week of ${sd(addDays(O.t0,50))}); ${Math.round(w8.p_cross*100)}% that 90-day rain reaches 310 mm by then`,"e"]
+  ].map(([b,s,k,lab])=>`<div class="stat"${k==="e"?' style="border-style:dashed"':""}><b>${b}</b><span>${s}</span><span>${k==="m"?`<span class="badge m">${lab}</span>`:EST}</span></div>`).join("");
+}
+const addDays=(d,n)=>new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+function drawNowRain(){
+  const box=$("#now-rain");box.innerHTML="";const R=NOW.rain,W=W0(box,520),m={l:40,r:48,t:26,b:54},H=320;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Weekly rain and 90-day rain over the last four months"},box);
+  const n=R.dates.length,bw=(W-m.l-m.r)/n,X=i=>m.l+bw*i+bw/2,bot=H-m.b,top=m.t,idx={};R.dates.forEach((d,i)=>idx[d]=i);
+  const wmax=Math.max(60,Math.ceil(Math.max(...R.weekly.map(w=>w.mm))/20)*20),Y=v=>bot-(bot-top)*v/wmax,RY=v=>bot-(bot-top)*Math.min(v,600)/600;
+  for(let k=0;k<=4;k++){const v=wmax*k/4;el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-6,y:Y(v)+4,"text-anchor":"end",style:`fill:${css("--wet")}`},svg).textContent=Math.round(v)}
+  el("text",{x:m.l-6,y:top-12,style:`fill:${css("--wet")}`},svg).textContent="← mm/week";
+  [0,200,400,600].forEach(v=>el("text",{x:W-m.r+6,y:RY(v)+4,style:`fill:${css("--fg")}`},svg).textContent=v);
+  el("text",{x:W-m.r+44,y:top-12,"text-anchor":"end",style:`fill:${css("--fg")}`},svg).textContent="90-day mm →";
+  R.weekly.forEach(w=>{const ie=idx[w.end];if(ie==null)return;const x0=m.l+bw*(ie-6),x1=m.l+bw*(ie+1);
+    const g=el("g",{},svg);rbar(g,(x0+x1)/2,Y(0),Y(w.mm),Math.max(2,(x1-x0)-3),w.model?{fill:"none",stroke:css("--wet"),"stroke-width":1.5}:{fill:css("--wet")});
+    const h=el("rect",{x:x0,y:top,width:x1-x0,height:bot-top,fill:"transparent"},g);
+    h.addEventListener("mousemove",e=>showTip(e,`<b>Week to ${fmtD(w.end)}</b><br>Rain ${w.mm} mm${w.model?" (weather-model estimate)":" (satellite)"}<br>Previous 90 days on ${sd(w.end)}: ${Math.round(R.p90[ie])} mm`));h.addEventListener("mouseleave",hideTip)});
+  [[NOW.outlook.T,"310 mm · lake possible"],[NOW.outlook.p50,`${Math.round(NOW.outlook.p50)} mm · lake likely`]].forEach(([v,l])=>{
+    el("line",{x1:m.l,x2:W-m.r,y1:RY(v),y2:RY(v),stroke:css("--fg2"),"stroke-dasharray":"4 4"},svg);el("text",{x:m.l+6,y:RY(v)-5,class:"lbl"},svg).textContent=l});
+  el("path",{d:R.p90.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${RY(v).toFixed(1)}`).join(""),fill:"none",stroke:css("--fg"),"stroke-width":2.2,"pointer-events":"none"},svg);
+  const li=n-1;el("circle",{cx:X(li),cy:RY(R.p90[li]),r:4.5,fill:css("--fg"),stroke:css("--panel"),"stroke-width":2},svg);
+  el("text",{x:X(li)-8,y:RY(R.p90[li])-10,"text-anchor":"end",class:"lbl"},svg).textContent=`${Math.round(R.p90[li])} mm`;
+  R.dates.forEach((d,i)=>{if(d.endsWith("-01"))el("text",{x:X(i),y:bot+14,"text-anchor":"start"},svg).textContent=new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})});
+  el("line",{x1:m.l,x2:W-m.r,y1:bot,y2:bot,stroke:css("--line")},svg);
+  const lanes={"Sentinel-2":0,"Landsat":1,"Sentinel-1":2},col={"Sentinel-2":"--open","Landsat":"--wet","Sentinel-1":"--radar"};
+  NOW.images.forEach(r=>{const k=r.src.startsWith("Landsat")?"Landsat":r.src,i=idx[r.d];if(i==null)return;const y=bot+24+lanes[k]*9,c=css(col[k]),meas=isClear(r);
+    const dot=el("circle",{cx:X(i),cy:y,r:3.3,fill:meas?c:css("--panel"),stroke:c,"stroke-width":1.3,style:"cursor:pointer"},svg);
+    dot.addEventListener("mousemove",e=>showTip(e,`<b>${fmtD(r.d)}</b> · ${r.src}<br>${r.src==="Sentinel-1"?`Deep open water ${km(r.a)}`:r.m?`Open water ${km(r.o)} · flooded ${km(r.f)}${r.hz?" (hazy)":""}`:`Too cloudy to measure (${Math.round(r.clear*100)}% clear)`}`));
+    dot.addEventListener("mouseleave",hideTip);dot.addEventListener("click",()=>{gMode="all";gallery();setTimeout(()=>document.getElementById("g-"+r.img)?.scrollIntoView({block:"center"}),50)})});
+  Object.entries(lanes).forEach(([k,l])=>el("text",{x:W-m.r+6,y:bot+27+l*9,style:"font-size:9px"},svg).textContent=k==="Sentinel-1"?"radar":k.replace("Sentinel-","S"));
+}
+function drawNowProb(){
+  const box=$("#now-prob");box.innerHTML="";const O=NOW.outlook,W=Math.max(box.clientWidth-24,300),H=300,m={l:40,r:12,t:20,b:40};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Chance of a lake per week ahead"},box);
+  const Y=v=>H-m.b-(H-m.t-m.b)*v,bw=(W-m.l-m.r)/O.weeks.length;
+  [0,.25,.5,.75,1].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=`${v*100}%`});
+  O.weeks.forEach((w,i)=>{const cx=m.l+bw*i+bw/2,g=el("g",{},svg),bb=bw*.34;rbar(g,cx-bb/2-1,Y(0),Y(w.p_lake),bb,{fill:css("--open")});
+    if(w.p_storm!=null)rbar(g,cx+bb/2+1,Y(0),Y(w.p_storm),bb,{fill:"none",stroke:css("--open"),"stroke-width":1.5});
+    if(i%2===0||bw>40)el("text",{x:cx,y:H-m.b+14,"text-anchor":"middle"},g).textContent=sd(addDays(O.t0,7*w.week-6)).replace(" "," ");
+    el("rect",{x:cx-bw/2,y:m.t,width:bw,height:H-m.t-m.b,fill:"transparent"},g);
+    g.addEventListener("mousemove",e=>showTip(e,`<b>Week ${w.week}</b> · ${sd(addDays(O.t0,7*w.week-6))} – ${sd(addDays(O.t0,7*w.week))} ${EST}<br>Chance of a lake: ${Math.round(w.p_lake*100)}%${w.p_storm!=null?`<br>Chance of a storm that can flood the polje briefly: ${Math.round(w.p_storm*100)}%`:""}<br>90-day rain reached 310 mm by then: ${Math.round(w.p_cross*100)}%<br>Reached ${Math.round(O.p50)} mm: ${Math.round(w.p_likely*100)}%<br>90-day rain at week end: ${w.q10}–${w.q90} mm (median ${w.q50})`));g.addEventListener("mouseleave",hideTip)});
+  el("path",{d:O.weeks.map((w,i)=>`${i?"L":"M"}${(m.l+bw*i+bw/2).toFixed(1)},${Y(w.p_cross).toFixed(1)}`).join(""),fill:"none",stroke:css("--fg"),"stroke-width":2},svg);
+  O.weeks.forEach((w,i)=>el("circle",{cx:m.l+bw*i+bw/2,cy:Y(w.p_cross),r:3,fill:css("--fg")},svg));
+  el("text",{x:(m.l+W-m.r)/2,y:H-6,"text-anchor":"middle"},svg).textContent="week starting";
+  el("line",{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:css("--line")},svg);
+}
+function drawNowFan(){
+  const box=$("#now-fan");box.innerHTML="";const O=NOW.outlook,W=Math.max(box.clientWidth-24,300),H=300,m={l:40,r:12,t:20,b:40};
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Past-winter paths of 90-day rain from today"},box);
+  const len=O.analogs[0].curve.length,X=i=>m.l+(W-m.l-m.r)*i/(len-1),Y=v=>H-m.b-(H-m.t-m.b)*Math.min(v,800)/800;
+  [0,200,400,600,800].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--grid")},svg);el("text",{x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v});
+  el("text",{x:m.l+4,y:m.t-6},svg).textContent="90-day rain, mm";
+  [[O.T,"310"],[O.p50,String(Math.round(O.p50))]].forEach(([v,l])=>el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:css("--fg2"),"stroke-dasharray":"4 4"},svg));
+  const L=O.analogs.map(a=>({a,p:el("path",{d:a.curve.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""),fill:"none",stroke:css(a.max>=O.T?"--wet":"--model"),"stroke-width":1.1,opacity:.7},svg)}));
+  el("circle",{cx:X(0),cy:Y(O.now_p90),r:4.5,fill:css("--fg"),stroke:css("--panel"),"stroke-width":2},svg);
+  for(let w=0;w<=12;w+=4)el("text",{x:X(w*7/O.step),y:H-m.b+14,"text-anchor":"middle"},svg).textContent=w?`+${w} wk`:"today";
+  const hov=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hov.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*W,my=(e.clientY-r.top)/r.height*H,i=Math.max(0,Math.min(len-1,Math.round((mx-m.l)/(W-m.l-m.r)*(len-1))));
+    let b=L[0],bd=1e9;L.forEach(l=>{const d=Math.abs(Y(l.a.curve[i])-my);if(d<bd){bd=d;b=l}});L.forEach(l=>{l.p.setAttribute("stroke-width",l===b?2.6:1.1);l.p.setAttribute("opacity",l===b?1:.35)});
+    showTip(e,`<b>With the rain of ${b.a.analog}</b> ${EST}<br>${sd(addDays(O.t0,i*O.step))}: ${b.a.curve[i]} mm in 90 days<br>Highest in the next 12 weeks: ${b.a.max} mm${b.a.cross!=null?`<br>Reaches 310 mm on ${sd(addDays(O.t0,b.a.cross))}`:""}`)});
+  hov.addEventListener("mouseleave",()=>{hideTip();L.forEach(l=>{l.p.setAttribute("stroke-width",1.1);l.p.setAttribute("opacity",.7)})});
+}
+let polEdge=null;
+function polCanvas(){if(polEdge)return polEdge;const c=Object.assign(document.createElement("canvas"),{width:D.w,height:D.h}),x=c.getContext("2d"),Mk=decode(D.polje,D.w*D.h),im=x.createImageData(D.w,D.h);
+  for(let r=0;r<D.h;r++)for(let q=0;q<D.w;q++){const i=r*D.w+q;if(Mk[i]&&(r<2||q<2||r>=D.h-2||q>=D.w-2||!Mk[i-1]||!Mk[i+1]||!Mk[i-D.w]||!Mk[i+D.w]||!Mk[i-2]||!Mk[i+2]||!Mk[i-2*D.w]||!Mk[i+2*D.w]))im.data.set([255,205,70,230],i*4)}
+  x.putImageData(im,0,0);return polEdge=c}
+function gallery(){
+  const g=$("#gallery");g.innerHTML="";let L=[...NOW.images].reverse();
+  if(gMode==="clear")L=L.filter(isClear);else if(gMode==="recent")L=L.slice(0,12);
+  $("#g-all").setAttribute("aria-pressed",gMode==="all");$("#g-clear").setAttribute("aria-pressed",gMode==="clear");$("#g-all").textContent=gMode==="all"?"Show latest 12":"Show all images";
+  L.forEach(r=>{const c=document.createElement("div");c.className="gcard";c.id="g-"+r.img;
+    const meas=r.src==="Sentinel-1"?`Deep open water <b>${km(r.a)}</b>`:r.m?`Open water <b>${km(r.o)}</b> · flooded ${km(r.f)}${r.hz?" · hazy":""}`:`Too cloudy to measure · ${Math.round(r.clear*100)}% clear`;
+    c.innerHTML=`<div class="gimg"><img loading="lazy" src="${r.img}" alt="${r.src} image of the polje, ${r.d}"><canvas width="560" height="400"></canvas></div><div class="gmeta"><b>${fmtD(r.d)}</b><span>${r.src}${r.src==="Sentinel-1"?` · ${r.dir} · track ${r.orb}`:""}</span><span>${meas}</span></div>`;
+    g.appendChild(c);const cv=c.querySelector("canvas").getContext("2d");
+    if(r.m){const a=decode(r.m,r.w*r.h),im=cv.createImageData(r.w,r.h),cols=r.src==="Sentinel-1"?{1:[166,140,240,200]}:{1:[150,215,255,165],2:[30,100,220,215],3:[120,120,120,160]};
+      for(let i=0;i<a.length;i++)if(cols[a[i]])im.data.set(cols[a[i]],i*4);cv.putImageData(im,0,0)}
+    cv.drawImage(polCanvas(),0,0)});
+}
+
+</script>
